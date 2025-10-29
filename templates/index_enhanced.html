@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twitter Feed Aggregator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style_enhanced.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Right Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>🎯 Feed Settings</h2>
+                <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                    <span class="theme-icon-dark">🌙</span>
+                    <span class="theme-icon-light">☀️</span>
+                </button>
+            </div>
+
+            <!-- Mode Toggle -->
+            <div class="sidebar-section mode-toggle-section">
+                <div class="mode-toggle">
+                    <button class="mode-btn active" id="mode-user" onclick="switchMode('user')">
+                        👥 Users
+                    </button>
+                    <button class="mode-btn" id="mode-keyword" onclick="switchMode('keyword')">
+                        🔍 Keyword
+                    </button>
+                </div>
+            </div>
+
+            <!-- User Selection -->
+            <div class="sidebar-section" id="user-selection-section">
+                <div class="section-header-with-action">
+                    <h3>Select Users</h3>
+                    <button class="add-user-btn" onclick="toggleAddUserForm()" title="Add new user">+</button>
+                </div>
+
+                <!-- Add User Form -->
+                <div id="add-user-form" class="add-user-form" style="display: none;">
+                    <input type="text"
+                           id="new-username-input"
+                           placeholder="Enter username (e.g., elonmusk)"
+                           class="new-username-input"
+                           onkeypress="if(event.key==='Enter') addNewUser()">
+                    <div class="add-user-actions">
+                        <button class="btn-add" onclick="addNewUser()">Add</button>
+                        <button class="btn-cancel" onclick="toggleAddUserForm()">Cancel</button>
+                    </div>
+                </div>
+
+                <div class="user-list" id="user-list">
+                    {% for user in available_users %}
+                    <label class="user-checkbox" id="user-item-{{ user }}">
+                        <input type="checkbox"
+                               name="users"
+                               value="{{ user }}"
+                               {% if user in preferences.get('last_users', []) %}checked{% endif %}>
+                        <span class="checkbox-label">
+                            @{{ user }}
+                            <span class="monitor-badge" id="badge-{{ user }}" style="display: none;">
+                                <span class="monitor-dot"></span>
+                                <span class="new-count">0</span>
+                            </span>
+                        </span>
+                        <button class="remove-user-btn" onclick="removeUser('{{ user }}')" title="Remove user">&times;</button>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Keyword Search -->
+            <div class="sidebar-section" id="keyword-search-section" style="display: none;">
+                <h3>Search Keyword</h3>
+                <div class="keyword-input-group">
+                    <input type="text"
+                           id="keyword-input"
+                           placeholder="Enter keyword (e.g., AI, Python)"
+                           class="keyword-input"
+                           value="{{ preferences.get('last_keyword', '') }}">
+                </div>
+                <div class="product-type-group">
+                    <label>
+                        <span>Search Type</span>
+                        <select id="product-type" class="product-select">
+                            <option value="Top" {% if preferences.get('last_product') == 'Top' %}selected{% endif %}>Top Tweets</option>
+                            <option value="Latest" {% if preferences.get('last_product') == 'Latest' %}selected{% endif %}>Latest Tweets</option>
+                            <option value="Media" {% if preferences.get('last_product') == 'Media' %}selected{% endif %}>Media Only</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Date Range -->
+            <div class="sidebar-section">
+                <h3>Date Range</h3>
+                <div class="date-inputs">
+                    <label>
+                        <span>Start Date</span>
+                        <input type="date"
+                               id="start-date"
+                               value="{{ preferences.get('last_date_range', {}).get('start', '') }}">
+                    </label>
+                    <label>
+                        <span>End Date</span>
+                        <input type="date"
+                               id="end-date"
+                               value="{{ preferences.get('last_date_range', {}).get('end', '') }}">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Max Tweets -->
+            <div class="sidebar-section">
+                <h3>Max Tweets</h3>
+                <input type="number"
+                       id="max-tweets"
+                       value="300"
+                       min="1"
+                       max="1000"
+                       class="max-tweets-input">
+            </div>
+
+            <!-- Actions -->
+            <div class="sidebar-actions">
+                <button id="scrape-btn" class="btn btn-primary" onclick="startScraping()">
+                    🔄 Scrape Tweets
+                </button>
+                <button id="load-btn" class="btn btn-secondary" onclick="loadTweets()">
+                    📂 Load Existing
+                </button>
+            </div>
+
+            <!-- Progress -->
+            <div id="progress-container" class="progress-container" style="display: none;">
+                <div class="progress-label" id="progress-label">Starting...</div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+                </div>
+                <div class="progress-percentage" id="progress-percentage">0%</div>
+            </div>
+
+            <!-- History -->
+            <div class="sidebar-section history-section">
+                <h3>Recent Scrapes</h3>
+                <div class="history-list" id="history-list">
+                    {% for item in history %}
+                    <div class="history-item">
+                        <div class="history-user">@{{ item.username }}</div>
+                        <div class="history-date">{{ item.start_date }} to {{ item.end_date }}</div>
+                        <div class="history-time">{{ item.timestamp[:16] }}</div>
+                        <span class="history-status {{ item.status }}">{{ item.status }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <h1>📱 Twitter Feed Aggregator</h1>
+                <div class="header-info">
+                    <span id="tweet-count">Loading...</span>
+                    <span id="user-filter">All Users</span>
+                </div>
+            </header>
+
+            <!-- Loading State -->
+            <div id="loading-state" class="loading-state" style="display: none;">
+                <div class="spinner"></div>
+                <p>Loading tweets...</p>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-state" style="display: none;">
+                <h2>👈 Get Started</h2>
+                <p>Select users and date range from the sidebar,<br>then click "Scrape Tweets" or "Load Existing"</p>
+            </div>
+
+            <!-- Tweet Feed -->
+            <div id="feed" class="feed"></div>
+        </main>
+    </div>
+
+    <!-- Lightbox -->
+    <div id="lightbox" class="lightbox" onclick="closeLightbox()">
+        <span class="lightbox-close">&times;</span>
+        <img id="lightbox-img" src="" alt="Full size image">
+    </div>
+
+    <script>
+        // Global state
+        let statusCheckInterval = null;
+        let monitoringCheckInterval = null;
+        let currentMode = 'user';  // 'user' or 'keyword'
+
+        // Start monitoring polling
+        function startMonitoringPolling() {
+            if (monitoringCheckInterval) {
+                clearInterval(monitoringCheckInterval);
+            }
+
+            monitoringCheckInterval = setInterval(checkMonitoringStatus, 10000);
+            checkMonitoringStatus(); // Check immediately
+        }
+
+        // Check monitoring status
+        async function checkMonitoringStatus() {
+            try {
+                const response = await fetch('/api/monitoring/status');
+                const data = await response.json();
+
+                if (data.is_active) {
+                    // Update badges for monitored users
+                    data.users.forEach(username => {
+                        const badge = document.getElementById(`badge-${username}`);
+                        if (badge) {
+                            const count = data.new_tweets_count[username] || 0;
+                            if (count > 0) {
+                                badge.style.display = 'inline-flex';
+                                badge.querySelector('.new-count').textContent = count;
+
+                                // Auto-reload feed if viewing this user
+                                const checkbox = document.querySelector(`input[value="${username}"]`);
+                                if (checkbox && checkbox.checked) {
+                                    loadTweets();
+                                    // Clear notification after reload
+                                    clearNotification(username);
+                                }
+                            } else {
+                                // Show monitoring dot even if no new tweets
+                                badge.style.display = 'inline-flex';
+                                badge.querySelector('.new-count').textContent = '';
+                            }
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error checking monitoring status:', error);
+            }
+        }
+
+        // Clear notification for a user
+        async function clearNotification(username) {
+            try {
+                await fetch('/api/monitoring/clear_notifications', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username})
+                });
+
+                const badge = document.getElementById(`badge-${username}`);
+                if (badge) {
+                    badge.querySelector('.new-count').textContent = '';
+                }
+            } catch (error) {
+                console.error('Error clearing notification:', error);
+            }
+        }
+
+        // Switch between User and Keyword mode
+        function switchMode(mode) {
+            currentMode = mode;
+
+            // Update button states
+            document.getElementById('mode-user').classList.toggle('active', mode === 'user');
+            document.getElementById('mode-keyword').classList.toggle('active', mode === 'keyword');
+
+            // Show/hide appropriate sections
+            document.getElementById('user-selection-section').style.display = mode === 'user' ? 'block' : 'none';
+            document.getElementById('keyword-search-section').style.display = mode === 'keyword' ? 'block' : 'none';
+        }
+
+        // Start scraping
+        async function startScraping() {
+            const startDate = document.getElementById('start-date').value;
+            const endDate = document.getElementById('end-date').value;
+            const maxTweets = parseInt(document.getElementById('max-tweets').value);
+
+            if (!startDate || !endDate) {
+                alert('Please select date range');
+                return;
+            }
+
+            if (currentMode === 'user') {
+                // User mode scraping
+                const selectedUsers = Array.from(document.querySelectorAll('input[name="users"]:checked'))
+                    .map(cb => cb.value);
+
+                if (selectedUsers.length === 0) {
+                    alert('Please select at least one user');
+                    return;
+                }
+
+                await scrapeUsers(selectedUsers, startDate, endDate, maxTweets);
+            } else {
+                // Keyword mode scraping
+                const keyword = document.getElementById('keyword-input').value.trim();
+                const product = document.getElementById('product-type').value;
+
+                if (!keyword) {
+                    alert('Please enter a keyword');
+                    return;
+                }
+
+                await scrapeKeyword(keyword, product, startDate, endDate, maxTweets);
+            }
+        }
+
+        // Scrape by users
+        async function scrapeUsers(selectedUsers, startDate, endDate, maxTweets) {
+            // Show progress
+            document.getElementById('progress-container').style.display = 'block';
+            document.getElementById('scrape-btn').disabled = true;
+
+            try {
+                const response = await fetch('/api/scrape', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        usernames: selectedUsers,
+                        start_date: startDate,
+                        end_date: endDate,
+                        max_tweets: maxTweets
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Start polling for status
+                    startStatusPolling();
+                } else {
+                    alert(data.error || 'Failed to start scraping');
+                    document.getElementById('progress-container').style.display = 'none';
+                    document.getElementById('scrape-btn').disabled = false;
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+                document.getElementById('progress-container').style.display = 'none';
+                document.getElementById('scrape-btn').disabled = false;
+            }
+        }
+
+        // Scrape by keyword
+        async function scrapeKeyword(keyword, product, startDate, endDate, maxTweets) {
+            // Show progress
+            document.getElementById('progress-container').style.display = 'block';
+            document.getElementById('scrape-btn').disabled = true;
+
+            try {
+                const response = await fetch('/api/scrape_keyword', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        keyword: keyword,
+                        product: product,
+                        start_date: startDate,
+                        end_date: endDate,
+                        max_tweets: maxTweets
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Start polling for status
+                    startStatusPolling();
+                } else {
+                    alert(data.error || 'Failed to start keyword search');
+                    document.getElementById('progress-container').style.display = 'none';
+                    document.getElementById('scrape-btn').disabled = false;
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+                document.getElementById('progress-container').style.display = 'none';
+                document.getElementById('scrape-btn').disabled = false;
+            }
+        }
+
+        // Poll scraping status
+        function startStatusPolling() {
+            statusCheckInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/api/status');
+                    const status = await response.json();
+
+                    // Update progress
+                    document.getElementById('progress-label').textContent = status.message || 'Processing...';
+                    document.getElementById('progress-bar').style.width = status.progress + '%';
+                    document.getElementById('progress-percentage').textContent = status.progress + '%';
+
+                    // Check if done
+                    if (!status.is_running && status.progress === 100) {
+                        clearInterval(statusCheckInterval);
+                        document.getElementById('scrape-btn').disabled = false;
+
+                        // Auto-load tweets
+                        setTimeout(() => {
+                            loadTweets();
+                            setTimeout(() => {
+                                document.getElementById('progress-container').style.display = 'none';
+                            }, 2000);
+                        }, 1000);
+                    }
+                } catch (error) {
+                    console.error('Status check failed:', error);
+                }
+            }, 1000);
+        }
+
+        // Load tweets
+        async function loadTweets() {
+            document.getElementById('loading-state').style.display = 'block';
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('feed').innerHTML = '';
+
+            try {
+                let url;
+                let displayText;
+
+                if (currentMode === 'user') {
+                    // User mode
+                    const selectedUsers = Array.from(document.querySelectorAll('input[name="users"]:checked'))
+                        .map(cb => cb.value);
+
+                    url = selectedUsers.length > 0
+                        ? `/api/tweets?usernames=${selectedUsers.join(',')}`
+                        : '/api/tweets';
+
+                    displayText = selectedUsers.length > 0
+                        ? selectedUsers.map(u => '@' + u).join(', ')
+                        : 'All Users';
+                } else {
+                    // Keyword mode
+                    const keyword = document.getElementById('keyword-input').value.trim();
+
+                    if (!keyword) {
+                        alert('Please enter a keyword');
+                        document.getElementById('loading-state').style.display = 'none';
+                        return;
+                    }
+
+                    url = `/api/tweets?keyword=${encodeURIComponent(keyword)}`;
+                    displayText = `🔍 "${keyword}"`;
+                }
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                document.getElementById('loading-state').style.display = 'none';
+
+                if (data.tweets.length === 0) {
+                    document.getElementById('empty-state').style.display = 'block';
+                    document.getElementById('tweet-count').textContent = '0 tweets';
+                    return;
+                }
+
+                // Update header
+                document.getElementById('tweet-count').textContent = `${data.count} tweets`;
+                document.getElementById('user-filter').textContent = displayText;
+
+                // Render tweets
+                renderTweets(data.tweets);
+            } catch (error) {
+                document.getElementById('loading-state').style.display = 'none';
+                alert('Error loading tweets: ' + error.message);
+            }
+        }
+
+        // Render tweets
+        function renderTweets(tweets) {
+            const feed = document.getElementById('feed');
+            feed.innerHTML = '';
+
+            tweets.forEach(tweet => {
+                const tweetCard = createTweetCard(tweet);
+                feed.appendChild(tweetCard);
+            });
+        }
+
+        // Create tweet card
+        function createTweetCard(tweet) {
+            const card = document.createElement('div');
+            card.className = `tweet-card ${tweet.type === 'RETWEET' ? 'retweet' : ''}`;
+
+            let html = '';
+
+            if (tweet.type === 'RETWEET') {
+                html += `
+                    <div class="retweet-banner">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                            <path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z"/>
+                        </svg>
+                        <span>${tweet.retweet_author} Retweeted</span>
+                    </div>
+                    <div class="original-tweet-container">
+                        <div class="tweet-header">
+                            <span class="author-name">@${tweet.original_author}</span>
+                            <span class="tweet-date">${tweet.date.substring(0, 16)}</span>
+                        </div>
+                        <div class="tweet-text">${escapeHtml(tweet.original_text)}</div>
+                        ${renderMedia(tweet)}
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="tweet-header">
+                        <span class="author-name">@${tweet.original_author || 'Unknown'}</span>
+                        <span class="tweet-date">${tweet.date.substring(0, 16)}</span>
+                    </div>
+                    <div class="tweet-text">${escapeHtml(tweet.text)}</div>
+                    ${renderMedia(tweet)}
+                `;
+            }
+
+            html += `
+                <div class="tweet-actions">
+                    <span class="action-btn">💬</span>
+                    <span class="action-btn">🔁</span>
+                    <span class="action-btn">❤️</span>
+                    <span class="action-btn">📤</span>
+                </div>
+            `;
+
+            card.innerHTML = html;
+            return card;
+        }
+
+        // Render media
+        function renderMedia(tweet) {
+            if (!tweet.media_files || tweet.media_files.length === 0) {
+                return '';
+            }
+
+            let html = `<div class="tweet-media media-grid-${tweet.media_files.length}">`;
+
+            tweet.media_files.forEach(media => {
+                const mediaUrl = `/media/${tweet.folder}/${media.file}`;
+
+                if (media.type === 'photo') {
+                    html += `
+                        <div class="media-item">
+                            <img src="${mediaUrl}"
+                                 class="tweet-image"
+                                 onclick="openLightbox('${mediaUrl}')">
+                        </div>
+                    `;
+                } else if (media.type === 'video' || media.type === 'gif') {
+                    const autoplay = media.type === 'gif' ? 'loop autoplay muted' : '';
+                    html += `
+                        <div class="media-item">
+                            <video controls ${autoplay} class="tweet-video">
+                                <source src="${mediaUrl}" type="video/mp4">
+                            </video>
+                        </div>
+                    `;
+                }
+            });
+
+            html += '</div>';
+            return html;
+        }
+
+        // User management functions
+        function toggleAddUserForm() {
+            const form = document.getElementById('add-user-form');
+            const input = document.getElementById('new-username-input');
+
+            if (form.style.display === 'none') {
+                form.style.display = 'block';
+                input.focus();
+            } else {
+                form.style.display = 'none';
+                input.value = '';
+            }
+        }
+
+        async function addNewUser() {
+            const input = document.getElementById('new-username-input');
+            const username = input.value.trim();
+
+            if (!username) {
+                alert('Please enter a username');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/users/add', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username})
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Add user to the list dynamically
+                    const cleanUsername = username.startsWith('@') ? username.substring(1) : username;
+                    addUserToList(cleanUsername);
+
+                    // Clear and hide form
+                    input.value = '';
+                    toggleAddUserForm();
+
+                    alert(data.message);
+                } else {
+                    alert(data.error || 'Failed to add user');
+                }
+            } catch (error) {
+                console.error('Error adding user:', error);
+                alert('Failed to add user');
+            }
+        }
+
+        function addUserToList(username) {
+            const userList = document.getElementById('user-list');
+
+            const userItem = document.createElement('label');
+            userItem.className = 'user-checkbox';
+            userItem.id = `user-item-${username}`;
+            userItem.innerHTML = `
+                <input type="checkbox" name="users" value="${username}">
+                <span class="checkbox-label">
+                    @${username}
+                    <span class="monitor-badge" id="badge-${username}" style="display: none;">
+                        <span class="monitor-dot"></span>
+                        <span class="new-count">0</span>
+                    </span>
+                </span>
+                <button class="remove-user-btn" onclick="removeUser('${username}')" title="Remove user">&times;</button>
+            `;
+
+            userList.appendChild(userItem);
+        }
+
+        async function removeUser(username) {
+            if (!confirm(`Remove @${username} from the list?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/users/remove', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username})
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Remove user from the list
+                    const userItem = document.getElementById(`user-item-${username}`);
+                    if (userItem) {
+                        userItem.remove();
+                    }
+
+                    alert(data.message);
+                } else {
+                    alert(data.error || 'Failed to remove user');
+                }
+            } catch (error) {
+                console.error('Error removing user:', error);
+                alert('Failed to remove user');
+            }
+        }
+
+        // Utility functions
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function openLightbox(src) {
+            document.getElementById('lightbox-img').src = src;
+            document.getElementById('lightbox').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            document.getElementById('lightbox').classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        // Initialize
+        window.onload = () => {
+            // Set default dates if not set
+            const today = new Date().toISOString().split('T')[0];
+            const weekAgo = new Date(Date.now() - 7*24*60*60*1000).toISOString().split('T')[0];
+
+            if (!document.getElementById('start-date').value) {
+                document.getElementById('start-date').value = weekAgo;
+            }
+            if (!document.getElementById('end-date').value) {
+                document.getElementById('end-date').value = today;
+            }
+
+            // Start monitoring polling
+            startMonitoringPolling();
+
+            // Load tweets if users are pre-selected
+            const selectedUsers = document.querySelectorAll('input[name="users"]:checked');
+            if (selectedUsers.length > 0) {
+                loadTweets();
+            } else {
+                document.getElementById('empty-state').style.display = 'block';
+            }
+        };
+
+        // Theme toggle
+        function toggleTheme() {
+            const body = document.body;
+            const currentTheme = body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+
+            body.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+
+        // Load saved theme
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            document.body.setAttribute('data-theme', savedTheme);
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeLightbox();
+        });
+
+        // Load theme on page load
+        loadTheme();
+    </script>
+</body>
+</html>

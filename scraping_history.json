@@ -1,0 +1,223 @@
+[
+  {
+    "username": "TheJNS",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T19:04:04.478361",
+    "status": "success"
+  },
+  {
+    "username": "NeurosurgeryCNS",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T19:03:42.781072",
+    "status": "success"
+  },
+  {
+    "username": "TDekkersPhysio",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:52:41.703885",
+    "status": "success"
+  },
+  {
+    "username": "BasselDiebo",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:37:26.166864",
+    "status": "success"
+  },
+  {
+    "username": "atmghn",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:37:13.166273",
+    "status": "error",
+    "error": "status: 429, message: \"Rate limit exceeded\n\""
+  },
+  {
+    "username": "challaire",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:37:10.353596",
+    "status": "error",
+    "error": "status: 429, message: \"Rate limit exceeded\n\""
+  },
+  {
+    "username": "challaire",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:29:44.451338",
+    "status": "success"
+  },
+  {
+    "username": "BasselDiebo",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:28:37.338753",
+    "status": "success"
+  },
+  {
+    "username": "atmghn",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:28:13.427527",
+    "status": "success"
+  },
+  {
+    "username": "challaire",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:27:49.531679",
+    "status": "success"
+  },
+  {
+    "username": "atmghn",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:09:59.632529",
+    "status": "success"
+  },
+  {
+    "username": "challaire",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:09:52.618393",
+    "status": "success"
+  },
+  {
+    "keyword": "challaire",
+    "product": "Top",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:09:31.192478",
+    "status": "success",
+    "type": "keyword"
+  },
+  {
+    "keyword": "spineDAO",
+    "product": "Top",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:05:46.801112",
+    "status": "success",
+    "type": "keyword"
+  },
+  {
+    "keyword": "spine",
+    "product": "Top",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:02:51.311841",
+    "status": "success",
+    "type": "keyword"
+  },
+  {
+    "keyword": "spineDAO",
+    "product": "Top",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:01:49.286114",
+    "status": "success",
+    "type": "keyword"
+  },
+  {
+    "keyword": "spineDAO",
+    "product": "Top",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T18:00:28.747883",
+    "status": "success",
+    "type": "keyword"
+  },
+  {
+    "keyword": "spineDAO",
+    "product": "Top",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T17:58:52.945355",
+    "status": "success",
+    "type": "keyword"
+  },
+  {
+    "keyword": "spineDAO",
+    "product": "Top",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T17:58:10.742598",
+    "status": "success",
+    "type": "keyword"
+  },
+  {
+    "keyword": "spine",
+    "product": "Top",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T17:57:17.915230",
+    "status": "success",
+    "type": "keyword"
+  },
+  {
+    "username": "BasselDiebo",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T17:05:55.945414",
+    "status": "success"
+  },
+  {
+    "username": "atmghn",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T17:05:32.376439",
+    "status": "success"
+  },
+  {
+    "username": "challaire",
+    "start_date": "2025-10-01",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T17:05:03.272406",
+    "status": "success"
+  },
+  {
+    "username": "BasselDiebo",
+    "start_date": "2025-10-20",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T17:02:16.641271",
+    "status": "success"
+  },
+  {
+    "username": "atmghn",
+    "start_date": "2025-10-20",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T17:02:12.504889",
+    "status": "success"
+  },
+  {
+    "username": "challaire",
+    "start_date": "2025-10-20",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T17:02:07.863699",
+    "status": "success"
+  },
+  {
+    "username": "atmghn",
+    "start_date": "2025-10-20",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T17:01:38.145625",
+    "status": "success"
+  },
+  {
+    "username": "challaire",
+    "start_date": "2025-10-20",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T17:01:31.007796",
+    "status": "success"
+  },
+  {
+    "username": "challaire",
+    "start_date": "2025-10-20",
+    "end_date": "2025-10-27",
+    "timestamp": "2025-10-27T17:01:16.165035",
+    "status": "success"
+  }
+]
